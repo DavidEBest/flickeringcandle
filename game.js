@@ -863,7 +863,10 @@ function endSeason() {
     if (rv) {
       const n = litCount();
       if (n >= rv.need) { note(`Council review: ${n} beacon${n === 1 ? '' : 's'} lit, ${rv.need} expected. The commission is renewed.`, 'good'); }
-      else { note(`Council review: ${rv.need} beacon${rv.need === 1 ? '' : 's'} expected, ${n} lit. The council is not impressed.`, 'bad'); mandate(-1); }
+      else { note(`Council review: ${rv.need} beacon${rv.need === 1 ? '' : 's'} expected, ${n} lit. The council is not impressed.`, 'bad');
+        // A review can put you on notice, but only your own choices can get you recalled.
+        if (S.mandate > 1) mandate(-1);
+        else note('You are on notice. One more step against the council and the ship is recalled.', 'bad'); }
     }
     for (const id of others()) {
       if (!S.met[id]) continue;
@@ -1041,7 +1044,7 @@ function renderSide() {
         <p>Hearth kept one light burning. Now it has one ship that can cross the dark again, and it has given that ship to you, with a crew of four officers who do not all agree about what it is for.</p>
         <p>Your commission runs ${SEASONS} seasons. The council reviews it at the start of seasons ${REVIEWS.map(r => r.season).join(' and ')}, expecting ${REVIEWS.map(r => r.need).join(' and then ')} beacons, and at the end it votes on whether to build a second ship. That vote weighs your beacons and whatever mandate you have left. Six worlds are in reach. They remember being left. You cannot order them back, you cannot be everywhere, and they will hold you to every word you say.</p>
         <p>A world lights its beacon when its trust reaches ${THRESH}. It can go dark again. What you do on one world will be heard of on the others, and some of them have old quarrels: befriend one too quickly and its rival will hold back.</p>
-        <p>Your hold fills at Hearth, and how full depends on the council's <b>mandate</b>. A world with a lit beacon will also load a little when you arrive, so every light extends your reach. They sent you to restore the Concord. Much of what the worlds actually want will cost you their patience; coming home to report a new beacon earns some back. Run out and you are recalled.</p>
+        <p>Your hold fills at Hearth, and how full depends on the council's <b>mandate</b>. A world with a lit beacon will also load a little when you arrive, so every light extends your reach. They sent you to restore the Concord. Much of what the worlds actually want will cost you their patience; coming home to report a new beacon earns some back. Spend the last of it on a choice and you are recalled; each choice shows what it will cost.</p>
         <p>Trust fades on a world left unvisited for ${NEGLECT} seasons, unless its beacon is lit and stands next to another light. An officer who leads needs ${REST} seasons before leading again. When a world calls for help and you cannot reach it, a lit neighbour will answer in your place. Out in the dark, a promise is cheaper than a crate, until it comes due.</p>
       </div>
       <button class="primary" data-act="begin">Take the ship out</button>`;
@@ -1055,6 +1058,7 @@ function renderSide() {
     }).join('');
     return `<div class="kicker">Season ${S.season} of ${SEASONS}</div><h2>In orbit at ${w.name}</h2>
       ${notesHtml()}
+      ${(r => r && litCount() < r.need ? `<ul class="notes"><li class="bad">The council reviews your commission ${r.season === S.season + 1 ? 'at the end of this season' : `at the start of season ${r.season}`}. It expects ${r.need} beacon${r.need === 1 ? '' : 's'}; you have ${litCount()}. Falling short costs mandate.</li></ul>` : '')(REVIEWS.find(r => r.season > S.season && r.season - S.season <= 2))}
       <div class="prose"><p>One ship, one season, one destination. Where do you go?</p></div>
       ${opts}
       <button data-act="travel" data-arg="${S.at}">Stay at ${w.name}<span class="tag">${w.home ? `Report in and restock: +${restock()} supplies` : 'Spend the season here'}</span></button>
